@@ -319,13 +319,13 @@ c(n = N, mean = M, sd = S)
 normal <- tibble(
   y = seq(4, 65, length.out = 500),
   density = dnorm(y, mean = M, sd = S)
-) |>
+) %>%
   mutate(x = 1 + 0.4 * density / max(density))
 
 # Mirror the density to create a violin
 normal <- bind_rows(
   normal,
-  normal |> mutate(x = 2 - x) |> arrange(desc(y))
+  normal %>% mutate(x = 2 - x) %>% arrange(desc(y))
 )
 
 ggplot() +
@@ -343,5 +343,37 @@ ggplot() +
                linetype = "dashed") +
   theme_classic()
 
+##Model analysis##
+model_df <- read_csv("CLM5_MIMICS_CASA_site_CN_2014.csv")
 
+pal <- c(Observed = "#333333", CLM5 = "#0072B2",
+         MIMICS = "#009E73", `CASA-CN` = "#D55E00")
+pub <- theme_classic(base_size = 12) +
+  theme(legend.position = "top", legend.title = element_blank(),
+        strip.background = element_blank(), strip.text = element_text(face = "bold"))
 
+dat <- bind_rows(
+  Observed  = transmute(df, litter = litterCN, soil = soilCN),
+  CLM5      = transmute(model_df, litter = CLM5_litterCN, soil = CLM5_soilCN),
+  MIMICS    = transmute(model_df, litter = MIMICS_litterCN, soil = MIMICS_soilCN),
+  `CASA-CN` = transmute(model_df, litter = CASA_litterCN, soil = CASA_soilCN),
+  .id = "Source"
+)
+
+ggplot(dat, aes(log(litter), log(soil), colour = Source, fill = Source)) +
+  geom_point(size = 1.8, alpha = 0.65) +
+  geom_smooth(method = "lm", formula = y ~ x, linewidth = 0.8, alpha = 0.12) +
+  scale_colour_manual(values = pal, aesthetics = c("colour", "fill")) +
+  labs(x = "ln(Litter C:N)", y = "ln(Soil C:N)") + pub
+
+dat %>%
+  pivot_longer(c(litter, soil), names_to = "Pool", values_to = "CN") %>%
+  ggplot(aes(Source, CN, fill = Source)) +
+  geom_violin(scale = "width", alpha = 0.65, linewidth = 0.3) +
+  geom_boxplot(width = 0.12, fill = "white", outlier.size = 0.6,
+               linewidth = 0.3) +
+  facet_wrap(~Pool, scales = "free_y", nrow = 1,
+             labeller = as_labeller(c(litter = "Litter", soil = "Soil"))) +
+  scale_fill_manual(values = pal) +
+  labs(x = NULL, y = "C:N ratio") + pub +
+  theme(legend.position = "none")
