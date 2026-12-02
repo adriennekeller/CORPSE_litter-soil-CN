@@ -1,6 +1,7 @@
 ### Set up, read in data ----
 # load library and provide authorization
-packload <- c('tidyverse', 'ggplot2','lme4', "lmerTest", "googlesheets4", "nlme")
+packload <- c('tidyverse', 'ggplot2','lme4', "lmerTest", "googlesheets4", "nlme",
+              "performance", "knitr")
 lapply(packload, library, character.only=TRUE)
 
 # read in data from google sheets (read_sheet only works with google sheets, and not other file types within Google Drive)
@@ -244,45 +245,109 @@ mod.lme.final <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + NDEP +
 mod.lme.final.LAT <- mod.lme.final
 summary(mod.lme.final.LAT) # final fitted model with REML method
 
-## Run final full model structure for subset dfs
-# NEON and non-NEON
-mod.lme.NEON <-  nlme::lme(log(soilCN) ~ log(litterCN) + pH + NDEP + 
+## LMM for non-marambaia df
+#run through full --> drop --> final model with MAT
+mod.lme.ML.full <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + MAT + CLAY + 
+                               NDEP + MAOM_TOT + sample_depth_cm,
+                             random = ~ 1| siteID, 
+                             data = df_non_marambaia, method = "ML")
+summary(mod.lme.ML.full)
+
+mod.lme.ML.dropclay <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + MAT + NDEP + 
+                                   MAOM_TOT + sample_depth_cm, random = ~ 1| siteID, 
+                                 data = df_non_marambaia, method = "ML")
+summary(mod.lme.ML.dropclay)
+anova(mod.lme.ML.full, mod.lme.ML.dropclay) # no diff - drop clay
+
+mod.lme.ML.dropMAOM_TOT <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + MAT + 
+                                       NDEP + sample_depth_cm,
+                                     random = ~ 1| siteID, 
+                                     data = df_non_marambaia, method = "ML")
+summary(mod.lme.ML.dropMAOM_TOT)
+anova(mod.lme.ML.dropclay, mod.lme.ML.dropMAOM_TOT) # no diff - also drop MAOM_TOT
+
+mod.lme.ML.dropsampledepth <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + MAT + 
+                                          NDEP,
+                                        random = ~ 1| siteID, 
+                                        data = df_non_marambaia, method = "ML")
+summary(mod.lme.ML.dropsampledepth)
+anova(mod.lme.ML.dropMAOM_TOT, mod.lme.ML.dropsampledepth) # no diff - also drop sample depth
+
+mod.lme.final <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + MAT + NDEP,
+                           random = ~ 1| siteID, 
+                           data = df_non_marambaia, method = "REML")
+mod.lme.final.MAT_nonmarambaia <- mod.lme.final
+summary(mod.lme.final.MAT_nonmarambaia) # final fitted model with REML method
+
+#run through full --> drop --> final model with MAP
+mod.lme.ML.full <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + MAP + CLAY + 
+                               NDEP + MAOM_TOT + sample_depth_cm,
+                             random = ~ 1| siteID, 
+                             data = df_non_marambaia, method = "ML")
+summary(mod.lme.ML.full) 
+
+mod.lme.ML.dropMAOM_TOT <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + MAP + NDEP + 
+                                       CLAY + sample_depth_cm, random = ~ 1| siteID, 
+                                     data = df_non_marambaia, method = "ML")
+summary(mod.lme.ML.dropMAOM_TOT)
+anova(mod.lme.ML.full, mod.lme.ML.dropMAOM_TOT) # no diff - drop MAOM_TOT
+
+mod.lme.ML.dropMAP <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + NDEP + 
+                                  CLAY + sample_depth_cm, random = ~ 1| siteID, 
+                                data = df_non_marambaia, method = "ML") 
+summary(mod.lme.ML.dropMAP)
+anova(mod.lme.ML.dropMAOM_TOT, mod.lme.ML.dropMAP) # no diff - also drop MAP
+
+mod.lme.ML.dropsampledepth <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + NDEP + 
+                                          CLAY,
+                                        random = ~ 1| siteID, 
+                                        data = df_non_marambaia, method = "ML")
+summary(mod.lme.ML.dropsampledepth)
+anova(mod.lme.ML.dropMAP, mod.lme.ML.dropsampledepth) # no diff - also drop sample depth
+
+mod.lme.ML.dropclay <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + NDEP,
+                                 random = ~ 1| siteID, 
+                                 data = df_non_marambaia, method = "ML")
+summary(mod.lme.ML.dropclay)
+anova(mod.lme.ML.dropsampledepth, mod.lme.ML.dropclay) # p = 0.07, marginal difference and clay is marginally sign
+
+mod.lme.final <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + NDEP, random = ~ 1| siteID, 
+                           data = df_non_marambaia, method = "REML")
+mod.lme.final.MAPnonmarambaia <- mod.lme.final
+summary(mod.lme.final.MAPnonmarambaia) # final fitted model with REML method
+
+#run through full --> drop --> final model with abs(lat)
+mod.lme.ML.full <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + abs(lat) + CLAY + 
+                               NDEP + MAOM_TOT + sample_depth_cm,
+                             random = ~ 1| siteID, 
+                             data = df_non_marambaia, method = "ML")
+summary(mod.lme.ML.full) 
+
+mod.lme.ML.dropclay <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + abs(lat) + NDEP + 
+                                   MAOM_TOT + sample_depth_cm, random = ~ 1| siteID, 
+                                 data = df_non_marambaia, method = "ML")
+summary(mod.lme.ML.dropclay)
+anova(mod.lme.ML.full, mod.lme.ML.dropclay) # no diff - drop clay
+
+mod.lme.ML.dropMAOM_TOT <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + NDEP + 
+                                       abs(lat) + sample_depth_cm, random = ~ 1| siteID, 
+                                     data = df_non_marambaia, method = "ML") 
+summary(mod.lme.ML.dropMAOM_TOT)
+anova(mod.lme.ML.dropclay, mod.lme.ML.dropMAOM_TOT) # no diff - also drop MAOM_TOT
+
+mod.lme.ML.dropsampledepth <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + NDEP + 
+                                          abs(lat) + sample_depth_cm, random = ~ 1| siteID, 
+                                        data = df_non_marambaia, method = "ML")
+summary(mod.lme.ML.dropsampledepth)
+anova(mod.lme.ML.dropclay, mod.lme.ML.dropsampledepth) # no diff - drop sample depth
+
+mod.lme.final <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + NDEP + 
                              abs(lat), random = ~ 1| siteID, 
-                           data = df_neon, method = "REML") 
-summary(mod.lme.NEON)
+                           data = df_non_marambaia, method = "REML") 
+mod.lme.final.LATnonmarambaia <- mod.lme.final
+summary(mod.lme.final.LATnonmarambaia) # final fitted model with REML method
 
-mod.lme.nonNEON <-  nlme::lme(log(soilCN) ~ log(litterCN) + pH + NDEP + 
-                             abs(lat), random = ~ 1| siteID, 
-                           data = df_non_neon, method = "REML") 
-summary(mod.lme.nonNEON)
 
-# Non-Marambaia
-mod.lme.nonMARAMBAIA <-  nlme::lme(log(soilCN) ~ log(litterCN) + pH + NDEP + 
-                                abs(lat), random = ~ 1| siteID, 
-                              data = df_non_marambaia, method = "REML") 
-summary(mod.lme.nonMARAMBAIA)
-
-# Fresh litter vs forest floor
-mod.lme.fresh <-  nlme::lme(log(soilCN) ~ log(litterCN) + pH + NDEP + 
-                                     abs(lat), random = ~ 1| siteID, 
-                                   data = df_fresh, method = "REML") 
-summary(mod.lme.fresh)
-
-# Lat binned data
-mod.lme.latbin1 <-  nlme::lme(log(soilCN) ~ log(litterCN) + pH + NDEP + 
-                              abs(lat), random = ~ 1| siteID, 
-                            data = df_latbin1, method = "REML") 
-summary(mod.lme.latbin1)
-
-mod.lme.latbin2 <-  nlme::lme(log(soilCN) ~ log(litterCN) + pH + NDEP + 
-                                abs(lat), random = ~ 1| siteID, 
-                              data = df_latbin2, method = "REML") 
-summary(mod.lme.latbin2)
-
-mod.lme.latbin3 <-  nlme::lme(log(soilCN) ~ log(litterCN) + pH + NDEP + 
-                                abs(lat), random = ~ 1| siteID, 
-                              data = df_latbin3, method = "REML") 
-summary(mod.lme.latbin3)
 
 ##############################################
 ##Compare with other studies and models figure
