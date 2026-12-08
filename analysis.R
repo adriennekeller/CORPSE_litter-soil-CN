@@ -88,7 +88,8 @@ mod3 <- lm(log(soilCN)~ log(litterCN), data = df_non_neon); summary(mod3)
 mod4 <- lm(log(soilCN)~ log(litterCN), data = df_non_marambaia); summary(mod4)
 mod5 <- lm(log(soilCN)~ log(litterCN), data = df_marambaia); summary(mod5)
 mod6 <- lm(log(soilCN)~ log(litterCN), data = filter(df, fresh_litter_not_floor == TRUE)); summary(mod6)
-mod7 <- lm(log(soilCN)~ log(litterCN), data = filter(df_non_marambaia, fresh_litter_not_floor == FALSE)); summary(mod7)
+mod7 <- lm(log(soilCN)~ log(litterCN), data = filter(df_non_marambaia, fresh_litter_not_floor == TRUE)); summary(mod7)
+mod8 <- lm(log(soilCN)~ log(litterCN), data = filter(df_non_marambaia, fresh_litter_not_floor == FALSE)); summary(mod8)
 
 # bivariate relationship faceted by latitude bins
 ggplot(df, aes(x = log(litterCN), y = log(soilCN))) + geom_point() + geom_smooth(method = "lm") + 
@@ -116,7 +117,7 @@ ggplot(df, aes(x = abs(lat), y = MAOM_TOT)) + geom_point(); cor.test(abs(df$lat)
 # Step 1: linear model
 mod.lm <- lm(log(soilCN) ~ log(litterCN), data = df)
 summary(mod.lm)
-plot(mod.lm)
+#plot(mod.lm)
 
 # Step 2: Fit model with GLS (requires nlme::gsl())
 library(nlme)
@@ -143,107 +144,6 @@ plot(e2 ~ log(litterCN), data = df, main = "log Litter CN", ylab = "Residuals") 
 summary(mod.lme) # examine significance of regression parameters
 mod.lme.ML <- nlme::lme(log(soilCN) ~ log(litterCN), random = ~ 1| siteID, 
                         data = df, method = "ML")
-
-#run through full --> drop --> final model with MAT
-mod.lme.ML.full <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + MAT + CLAY + 
-                               NDEP + MAOM_TOT + sample_depth_cm,
-                             random = ~ 1| siteID, 
-                             data = df, method = "ML")
-summary(mod.lme.ML.full)
-
-mod.lme.ML.dropclay <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + MAT + NDEP + 
-                                   MAOM_TOT + sample_depth_cm, random = ~ 1| siteID, 
-                                 data = df, method = "ML")
-summary(mod.lme.ML.dropclay)
-anova(mod.lme.ML.full, mod.lme.ML.dropclay) # no diff - drop clay
-
-mod.lme.ML.dropMAOM_TOT <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + MAT + 
-                                       NDEP + sample_depth_cm,
-                                     random = ~ 1| siteID, 
-                                     data = df, method = "ML")
-summary(mod.lme.ML.dropMAOM_TOT)
-anova(mod.lme.ML.dropclay, mod.lme.ML.dropMAOM_TOT) # no diff - also drop MAOM_TOT
-
-mod.lme.ML.dropsampledepth <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + MAT + 
-                                          NDEP,
-                           random = ~ 1| siteID, 
-                           data = df, method = "ML")
-summary(mod.lme.ML.dropsampledepth)
-anova(mod.lme.ML.dropMAOM_TOT, mod.lme.ML.dropsampledepth) # no diff - also drop sample depth
-
-mod.lme.final <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + MAT + NDEP,
-                           random = ~ 1| siteID, 
-                           data = df, method = "REML")
-mod.lme.final.MAT <- mod.lme.final
-summary(mod.lme.final.MAT) # final fitted model with REML method
-
-#run through full --> drop --> final model with MAP
-mod.lme.ML.full <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + MAP + CLAY + 
-                               NDEP + MAOM_TOT + sample_depth_cm,
-                             random = ~ 1| siteID, 
-                             data = df, method = "ML")
-summary(mod.lme.ML.full) 
-
-mod.lme.ML.dropMAOM_TOT <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + MAP + NDEP + 
-                                   CLAY + sample_depth_cm, random = ~ 1| siteID, 
-                                 data = df, method = "ML")
-summary(mod.lme.ML.dropMAOM_TOT)
-anova(mod.lme.ML.full, mod.lme.ML.dropMAOM_TOT) # no diff - drop MAOM_TOT
-
-mod.lme.ML.dropMAP <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + NDEP + 
-                                  CLAY + sample_depth_cm, random = ~ 1| siteID, 
-                                data = df, method = "ML") 
-summary(mod.lme.ML.dropMAP)
-anova(mod.lme.ML.dropMAOM_TOT, mod.lme.ML.dropMAP) # no diff - also drop MAP
-
-mod.lme.ML.dropsampledepth <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + NDEP + 
-                                       CLAY,
-                                     random = ~ 1| siteID, 
-                                     data = df, method = "ML")
-summary(mod.lme.ML.dropsampledepth)
-anova(mod.lme.ML.dropMAP, mod.lme.ML.dropsampledepth) # no diff - also drop sample depth
-
-mod.lme.ML.dropclay <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + NDEP,
-                                     random = ~ 1| siteID, 
-                                     data = df, method = "ML")
-summary(mod.lme.ML.dropclay)
-anova(mod.lme.ML.dropsampledepth, mod.lme.ML.dropclay) # p = 0.08, marginal difference and clay is marginally sign
-
-mod.lme.final <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + NDEP, random = ~ 1| siteID, 
-                           data = df, method = "REML")
-mod.lme.final.MAP <- mod.lme.final
-summary(mod.lme.final.MAP) # final fitted model with REML method
-
-#run through full --> drop --> final model with abs(lat)
-mod.lme.ML.full <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + abs(lat) + CLAY + 
-                               NDEP + MAOM_TOT + sample_depth_cm,
-                             random = ~ 1| siteID, 
-                             data = df, method = "ML")
-summary(mod.lme.ML.full) 
-
-mod.lme.ML.dropclay <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + abs(lat) + NDEP + 
-                                   MAOM_TOT + sample_depth_cm, random = ~ 1| siteID, 
-                                 data = df, method = "ML")
-summary(mod.lme.ML.dropclay)
-anova(mod.lme.ML.full, mod.lme.ML.dropclay) # no diff - drop clay
-
-mod.lme.ML.dropMAOM_TOT <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + NDEP + 
-                                       abs(lat) + sample_depth_cm, random = ~ 1| siteID, 
-                                     data = df, method = "ML") 
-summary(mod.lme.ML.dropMAOM_TOT)
-anova(mod.lme.ML.dropclay, mod.lme.ML.dropMAOM_TOT) # no diff - also drop MAOM_TOT
-
-mod.lme.ML.dropsampledepth <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + NDEP + 
-                             abs(lat) + sample_depth_cm, random = ~ 1| siteID, 
-                           data = df, method = "ML")
-summary(mod.lme.ML.dropsampledepth)
-anova(mod.lme.ML.dropclay, mod.lme.ML.dropsampledepth) # no diff - drop sample depth
-
-mod.lme.final <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + NDEP + 
-                                       abs(lat), random = ~ 1| siteID, 
-                                     data = df, method = "REML") 
-mod.lme.final.LAT <- mod.lme.final
-summary(mod.lme.final.LAT) # final fitted model with REML method
 
 ## LMM for non-marambaia df
 #run through full --> drop --> final model with MAT
@@ -305,13 +205,7 @@ mod.lme.ML.dropsampledepth <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + NDEP 
 summary(mod.lme.ML.dropsampledepth)
 anova(mod.lme.ML.dropMAP, mod.lme.ML.dropsampledepth) # no diff - also drop sample depth
 
-mod.lme.ML.dropclay <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + NDEP,
-                                 random = ~ 1| siteID, 
-                                 data = df_non_marambaia, method = "ML")
-summary(mod.lme.ML.dropclay)
-anova(mod.lme.ML.dropsampledepth, mod.lme.ML.dropclay) # p = 0.07, marginal difference and clay is marginally sign
-
-mod.lme.final <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + NDEP, random = ~ 1| siteID, 
+mod.lme.final <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + NDEP + CLAY, random = ~ 1| siteID, 
                            data = df_non_marambaia, method = "REML")
 mod.lme.final.MAPnonmarambaia <- mod.lme.final
 summary(mod.lme.final.MAPnonmarambaia) # final fitted model with REML method
@@ -336,7 +230,7 @@ summary(mod.lme.ML.dropMAOM_TOT)
 anova(mod.lme.ML.dropclay, mod.lme.ML.dropMAOM_TOT) # no diff - also drop MAOM_TOT
 
 mod.lme.ML.dropsampledepth <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + NDEP + 
-                                          abs(lat) + sample_depth_cm, random = ~ 1| siteID, 
+                                          abs(lat), random = ~ 1| siteID, 
                                         data = df_non_marambaia, method = "ML")
 summary(mod.lme.ML.dropsampledepth)
 anova(mod.lme.ML.dropclay, mod.lme.ML.dropsampledepth) # no diff - drop sample depth
@@ -347,6 +241,107 @@ mod.lme.final <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + NDEP +
 mod.lme.final.LATnonmarambaia <- mod.lme.final
 summary(mod.lme.final.LATnonmarambaia) # final fitted model with REML method
 
+### model selection with all data - **NOTE THAT MODEL SELECTION HERE SHOULD BE REVISED IS USED - MARGINALLY SIGNIFICANT FACTORS NOT CONSISTENTLY EXCLUDED/INCLUDED
+# #run through full --> drop --> final model with MAT
+# mod.lme.ML.full <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + MAT + CLAY + 
+#                                NDEP + MAOM_TOT + sample_depth_cm,
+#                              random = ~ 1| siteID, 
+#                              data = df, method = "ML")
+# summary(mod.lme.ML.full)
+# 
+# mod.lme.ML.dropclay <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + MAT + NDEP + 
+#                                    MAOM_TOT + sample_depth_cm, random = ~ 1| siteID, 
+#                                  data = df, method = "ML")
+# summary(mod.lme.ML.dropclay)
+# anova(mod.lme.ML.full, mod.lme.ML.dropclay) # no diff - drop clay
+# 
+# mod.lme.ML.dropMAOM_TOT <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + MAT + 
+#                                        NDEP + sample_depth_cm,
+#                                      random = ~ 1| siteID, 
+#                                      data = df, method = "ML")
+# summary(mod.lme.ML.dropMAOM_TOT)
+# anova(mod.lme.ML.dropclay, mod.lme.ML.dropMAOM_TOT) # no diff - also drop MAOM_TOT
+# 
+# mod.lme.ML.dropsampledepth <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + MAT + 
+#                                           NDEP,
+#                            random = ~ 1| siteID, 
+#                            data = df, method = "ML")
+# summary(mod.lme.ML.dropsampledepth)
+# anova(mod.lme.ML.dropMAOM_TOT, mod.lme.ML.dropsampledepth) # no diff - also drop sample depth
+# 
+# mod.lme.final <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + MAT + NDEP,
+#                            random = ~ 1| siteID, 
+#                            data = df, method = "REML")
+# mod.lme.final.MAT <- mod.lme.final
+# summary(mod.lme.final.MAT) # final fitted model with REML method
+# 
+# #run through full --> drop --> final model with MAP
+# mod.lme.ML.full <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + MAP + CLAY + 
+#                                NDEP + MAOM_TOT + sample_depth_cm,
+#                              random = ~ 1| siteID, 
+#                              data = df, method = "ML")
+# summary(mod.lme.ML.full) 
+# 
+# mod.lme.ML.dropMAOM_TOT <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + MAP + NDEP + 
+#                                    CLAY + sample_depth_cm, random = ~ 1| siteID, 
+#                                  data = df, method = "ML")
+# summary(mod.lme.ML.dropMAOM_TOT)
+# anova(mod.lme.ML.full, mod.lme.ML.dropMAOM_TOT) # no diff - drop MAOM_TOT
+# 
+# mod.lme.ML.dropMAP <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + NDEP + 
+#                                   CLAY + sample_depth_cm, random = ~ 1| siteID, 
+#                                 data = df, method = "ML") 
+# summary(mod.lme.ML.dropMAP)
+# anova(mod.lme.ML.dropMAOM_TOT, mod.lme.ML.dropMAP) # no diff - also drop MAP
+# 
+# mod.lme.ML.dropsampledepth <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + NDEP + 
+#                                        CLAY,
+#                                      random = ~ 1| siteID, 
+#                                      data = df, method = "ML")
+# summary(mod.lme.ML.dropsampledepth)
+# anova(mod.lme.ML.dropMAP, mod.lme.ML.dropsampledepth) # no diff - also drop sample depth
+# 
+# #mod.lme.ML.dropclay <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + NDEP,
+# #                                     random = ~ 1| siteID, 
+# #                                     data = df, method = "ML")
+# #summary(mod.lme.ML.dropclay)
+# #anova(mod.lme.ML.dropsampledepth, mod.lme.ML.dropclay) # p = 0.08, marginal difference and clay is marginally sign
+# 
+# mod.lme.final <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + NDEP + CLAY, random = ~ 1| siteID, 
+#                            data = df, method = "REML")
+# mod.lme.final.MAP <- mod.lme.final
+# summary(mod.lme.final.MAP) # final fitted model with REML method
+# 
+# #run through full --> drop --> final model with abs(lat)
+# mod.lme.ML.full <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + abs(lat) + CLAY + 
+#                                NDEP + MAOM_TOT + sample_depth_cm,
+#                              random = ~ 1| siteID, 
+#                              data = df, method = "ML")
+# summary(mod.lme.ML.full) 
+# 
+# mod.lme.ML.dropclay <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + abs(lat) + NDEP + 
+#                                    MAOM_TOT + sample_depth_cm, random = ~ 1| siteID, 
+#                                  data = df, method = "ML")
+# summary(mod.lme.ML.dropclay)
+# anova(mod.lme.ML.full, mod.lme.ML.dropclay) # no diff - drop clay
+# 
+# mod.lme.ML.dropMAOM_TOT <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + NDEP + 
+#                                        abs(lat) + sample_depth_cm, random = ~ 1| siteID, 
+#                                      data = df, method = "ML") 
+# summary(mod.lme.ML.dropMAOM_TOT)
+# anova(mod.lme.ML.dropclay, mod.lme.ML.dropMAOM_TOT) # no diff - also drop MAOM_TOT
+# 
+# mod.lme.ML.dropsampledepth <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + NDEP + 
+#                              abs(lat) + sample_depth_cm, random = ~ 1| siteID, 
+#                            data = df, method = "ML")
+# summary(mod.lme.ML.dropsampledepth)
+# anova(mod.lme.ML.dropclay, mod.lme.ML.dropsampledepth) # no diff - drop sample depth
+# 
+# mod.lme.final <- nlme::lme(log(soilCN) ~ log(litterCN) + pH + NDEP + 
+#                                        abs(lat), random = ~ 1| siteID, 
+#                                      data = df, method = "REML") 
+# mod.lme.final.LAT <- mod.lme.final
+# summary(mod.lme.final.LAT) # final fitted model with REML method
 
 
 ##############################################
