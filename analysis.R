@@ -1,7 +1,7 @@
 ### Set up, read in data ----
 # load library and provide authorization
 packload <- c('tidyverse', 'ggplot2','lme4', "lmerTest", "googlesheets4", "nlme",
-              "performance", "knitr", "cowplot")
+              "performance", "knitr", "cowplot", "broom")
 lapply(packload, library, character.only=TRUE)
 
 # read in data from google sheets (read_sheet only works with google sheets, and not other file types within Google Drive)
@@ -342,6 +342,30 @@ summary(mod.lme.final.LATnonmarambaia) # final fitted model with REML method
 #                                      data = df, method = "REML") 
 # mod.lme.final.LAT <- mod.lme.final
 # summary(mod.lme.final.LAT) # final fitted model with REML method
+
+#####################
+# Figure 4 analysis
+stats <- df_non_marambaia %>%
+  group_by(latbins) %>%
+  group_modify(~ {
+    model <- lm(log(soilCN) ~ log(litterCN), data = .x)
+    
+    tidy(model) %>%
+      filter(term == "log(litterCN)") %>%
+      select(
+        slope = estimate,
+        SE = std.error,
+        statistic,
+        p_value = p.value
+      ) %>%
+      mutate(
+        R2 = summary(model)$r.squared,
+        n = nrow(.x)
+      )
+  }) %>%
+  ungroup()
+
+stats
 
 ##################
 ##Model analysis##
